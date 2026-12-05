@@ -20,3 +20,24 @@ assert.strictEqual(nextDue('2027-02-28', { n: 1, unit: 'month', anchor: '2027-01
 assert(matches(c('x @bills p2', now), '@bi p2', now));
 assert.strictEqual(merge([{ id: 'a', updated: 2 }], [{ id: 'a', updated: 3, gone: true }])[0].gone, true);
 console.log('all pass');
+
+const S = require('./scheduler.js');
+{ const t0 = new Date(2026, 11, 7, 8).getTime(), task = (id, est, o) => ({ id, type: 'task', est, priority: 4, ...o });
+  const busy = [{ title: 'Class', day: '2026-12-07', from: '10:00', to: '11:00' }];
+  const cards = [task('a', 240, { date: '2026-12-08', priority: 2 }), task('b', 60, { priority: 1 })];
+  const r = S.schedule({ cards, busy, now: t0 });
+  const len = id => r.blocks.filter(b => b.id === id).reduce((n, b) => n + (b.end - b.start) / 6e4, 0);
+  assert.strictEqual(len('a'), 240); assert.strictEqual(len('b'), 60); assert.strictEqual(r.late.length, 0);
+  const cls = S.expandBusy(busy, '2026-12-07', 1)[0];
+  r.blocks.forEach((b, i) => { assert(b.end <= cls.start - 6e5 || b.start >= cls.end + 6e5, 'buffer'); if (i) assert(b.start >= r.blocks[i - 1].end + 6e5, 'overlap'); assert((b.end - b.start) / 6e4 <= 120); });
+  assert.deepStrictEqual(S.schedule({ cards, busy, previous: r.blocks, now: t0 }).blocks, r.blocks, 'stable');
+  assert(S.schedule({ cards: [task('x', 2000, { date: '2026-12-07' })], now: t0 }).late[0].minutes > 0);
+  const h = S.schedule({ cards: [{ id: 'h', type: 'habit', est: 30, times: 3, log: [] }], now: t0 });
+  assert.strictEqual(h.blocks.filter(b => b.start < t0 + 7 * 864e5).length, 3);
+  const pin = { id: 'b', start: S.at('2026-12-07', 840), end: S.at('2026-12-07', 900) };
+  assert.strictEqual(S.schedule({ cards, locked: [pin], now: t0 }).blocks.filter(b => b.id === 'b').length, 1);
+  assert.strictEqual(c('Lab ~2h30m', now).est, 150);
+  console.log('scheduler pass'); }
+{ const t = new Date(2026, 11, 7, 9, 30).getTime(), run = { id: 'a', start: S.at('2026-12-07', 540), end: S.at('2026-12-07', 600) };
+  const r = S.schedule({ cards: [{ id: 'a', type: 'task', est: 60 }], previous: [run], now: t });
+  assert.strictEqual(r.blocks[0].start, run.start); assert(!r.blocks[0].locked); console.log('running block pass'); }

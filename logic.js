@@ -33,11 +33,12 @@
   const TYPES = ['task', 'checklist', 'countdown', 'habit', 'amount', 'note', 'palette', 'link'];
   /* Todoist-style tokens, read from the first line only. `skip` holds tokens the user switched off. */
   function quick(line, now, opt) {
-    const out = { labels: [], priority: 4, tokens: [], date: '', rec: null, area: '', column: '', type: '' };
+    const out = { est: 0, labels: [], priority: 4, tokens: [], date: '', rec: null, area: '', column: '', type: '' };
     let text = ' ' + line + ' ';
     const take = (re, kind, fn) => { text = text.replace(new RegExp('(?<=\\s)(?:' + re.source + ')(?=[\\s,.;]|$)', 'gi'), (...a) => { const raw = a[0]; if (opt.skip.has(raw.toLowerCase())) return raw; const label = fn(a); if (!label) return raw; out.tokens.push({ raw, kind, label }); return ''; }); };
     take(/#([a-z][\w-]*)/, 'area', a => /^#[0-9a-f]{6}$/i.test(a[0]) ? '' : (out.area = opt.areas.find(x => x.toLowerCase() === a[1].toLowerCase()) || a[1][0].toUpperCase() + a[1].slice(1)));
     take(/@([\w-]+)/, 'label', a => { out.labels.push(a[1]); return '@' + a[1]; });
+    take(/~(?:(\d+(?:\.\d+)?)h)?(?:(\d+)m(?:in)?)?/, 'estimate', a => { const m = Math.round((+a[1] || 0) * 60 + (+a[2] || 0)); if (!m) return ''; out.est = m; return m + ' min'; });
     take(/p([1-4])/, 'priority', a => 'Priority ' + (out.priority = +a[1]));
     take(/\/([a-z][\w-]*)/, 'column', a => (out.column = opt.columns.find(x => x.replace(/\s/g, '').toLowerCase() === a[1].toLowerCase()) || ''));
     take(/!([a-z]+)/, 'type', a => (out.type = TYPES.find(t => t === a[1].toLowerCase()) || ''));
@@ -68,7 +69,7 @@
     const inline = title.match(/^([^:]{2,40}):\s*([^,]+(,[^,]+)+)$/);
     let type = q.type, why = 'you chose it';
     if (!type) [type, why] = cool || hex.length >= 3 ? ['palette', 'colour codes'] : /^https?:\/\/\S+$/i.test(title) ? ['link', 'web address'] : bullets || inline || (listy && lines.length) ? ['checklist', 'list'] : /\b(habit|daily|each (day|morning|night))\b/i.test(title) && !q.rec ? ['habit', 'daily wording'] : money ? ['amount', 'money value'] : q.date && !q.rec && /\b(birthday|holiday|trip|flight|exam|wedding|anniversary|concert|deadline)\b/i.test(title) ? ['countdown', 'dated event'] : lines.length || title.length > 90 ? ['note', 'longer text'] : /\b(someday|idea|learn|dream|maybe)\b/i.test(title) && !q.date ? ['note', 'idea wording'] : ['task', q.rec ? 'repeating' : 'single line'];
-    const c = { title, body: '', items: [], log: [], date: q.date, rec: q.rec, labels: q.labels, priority: q.priority, amount: '', colours: [], url: '', type, why, tokens: q.tokens };
+    const c = { title, est: q.est, spent: 0, body: '', items: [], log: [], date: q.date, rec: q.rec, labels: q.labels, priority: q.priority, amount: '', colours: [], url: '', type, why, tokens: q.tokens };
     if (type === 'checklist') { let src = lines; if (inline) { c.title = inline[1]; src = [...inline[2].split(','), ...lines]; } c.items = src.map(l => ({ d: /^\s*\[x\]/i.test(l), t: l.replace(/^\s*([-*•]|\[[ x]?\])\s*/i, '').trim() })).filter(i => i.t); }
     else if (type === 'palette') { c.colours = cool ? cool[1].split('-').map(h => '#' + h) : hex; c.title = /https?:|coolors/.test(title) ? 'Colour palette' : title.replace(/#[0-9a-f]{6}\b/gi, '').trim() || 'Colour palette'; c.body = lines.filter(l => !/coolors|#[0-9a-f]{6}/i.test(l)).join('\n'); }
     else if (type === 'link') { c.url = /^https?:\/\/\S+$/i.test(title) ? title : ''; if (c.url) c.title = title.replace(/^https?:\/\/(www\.)?/i, '').split(/[/?#]/)[0]; c.body = lines.join('\n'); }

@@ -8,7 +8,7 @@ const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; 
 const uid = () => crypto.randomUUID();
 let owner = read('w.owner', ''), rows = read('w.rows', null), area = 'All', editing = null, user = null;
 rows = (rows || []).filter(r => !r.example); // drops the starter cards from earlier versions
-const FIELDS = { task: ['date', 'repeat', 'body'], checklist: ['items', 'date', 'repeat'], countdown: ['date', 'body'], habit: ['body'], amount: ['amount', 'date', 'repeat', 'body'], note: ['body'], palette: ['colours', 'body'], photo: ['body'], link: ['url', 'body'] };
+const FIELDS = { task: ['date', 'repeat', 'est', 'body'], checklist: ['items', 'date', 'repeat', 'est'], countdown: ['date', 'body'], habit: ['est', 'times', 'body'], amount: ['amount', 'date', 'repeat', 'body'], note: ['body'], palette: ['colours', 'body'], photo: ['body'], link: ['url', 'body'] };
 let dragging = false, sorters = [];
 let settings = () => rows.find(r => r.id === 'settings' && !r.gone) || { id: 'settings', kind: 'settings', mode: 'system', palette: PRESETS[4][1], custom: [], cols: [], updated: 0 };
 const persist = () => { try { localStorage.setItem('w.rows', JSON.stringify(rows)); localStorage.setItem('w.owner', JSON.stringify(owner)); } catch { toast('Browser storage is full. Export a backup.'); } };
@@ -28,7 +28,7 @@ $('undo').onclick = () => { undoFn?.(); $('toast').hidden = true; };
 const areas = () => [...new Set([...BASE, ...(settings().areas || []), ...rows.filter(r => !r.gone && !r.kind).map(r => r.area)])];
 const colOf = c => c.auto && c.date ? byDate(c.date, new Date()) : c.column;
 function complete(c) { const before = { ...find(c.id) }; if (!before.id) return; const n = { ...before };
-  if (n.rec && n.date) { n.date = nextDue(n.date, n.rec); n.items = n.items.map(i => ({ ...i, d: false })); n.done = false; } else n.done = !n.done;
+  if (n.rec && n.date) { n.spent = 0; n.date = nextDue(n.date, n.rec); n.items = n.items.map(i => ({ ...i, d: false })); n.done = false; } else n.done = !n.done;
   put(n); toast(before.rec ? 'Done. Next due ' + n.date : n.done ? 'Completed' : 'Reopened', () => put(before)); }
 const columns = () => [...COLS, ...settings().cols];
 const ink = h => { const v = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2] > .179 ? '#000000' : '#ffffff'; };
@@ -58,6 +58,7 @@ function cardView(c) {
   if (has('date') && c.date) { const late = gap(c.date, new Date()) < 0 && !c.done && c.type !== 'countdown'; a.append(el('small', { className: late ? 'late' : '', textContent: (late ? 'Overdue · ' : '') + new Date(c.date + 'T12:00').toLocaleDateString('en-NZ', { weekday: 'short', day: 'numeric', month: 'short' }) + (has('repeat') && c.rec ? ` · every ${c.rec.n > 1 ? c.rec.n + ' ' : ''}${c.rec.unit}${c.rec.n > 1 ? 's' : ''}` : '') })); }
   if (c.labels?.length) a.append(el('div', { className: 'tags' }, ...c.labels.map(l => { const b = el('button', { type: 'button', textContent: '@' + l }); b.onclick = () => { $('q').value = '@' + l; render(); }; return b; })));
   if (c.type !== 'task' && has('repeat') && c.rec) { const b = el('button', { type: 'button', textContent: 'Mark done, move to next date' }); b.onclick = () => complete(c); a.append(b); }
+  if (has('est') && c.est) a.append(el('small', { textContent: `${c.est} min${c.spent ? ` · ${c.spent} logged` : ''}` }));
   return a;
 }
 const dark = matchMedia('(prefers-color-scheme:dark)');
@@ -77,6 +78,7 @@ function render() {
   $('board').replaceChildren(...columns().map(name => { const list = cards.filter(c => colOf(c) === name); const body = el('div', { className: 'list' }, ...list.map(cardView)); body.dataset.column = name;
     if (window.Sortable) sorters.push(Sortable.create(body, { group: 'wall', animation: 150, delay: 180, delayOnTouchOnly: true, filter: 'input,button,a,.edit', preventOnFilter: false, forceFallback: true, fallbackOnBody: true, fallbackTolerance: 5, scroll: $('board'), forceAutoScrollFallback: true, bubbleScroll: true, onStart: () => dragging = true, onEnd: drop }));
     return el('section', { className: 'col' }, el('h2', {}, el('span', { textContent: name }), el('span', { textContent: list.length })), body); }));
+  window.afterRender?.();
   $('pals').replaceChildren(...[...PRESETS, ...s.custom].map(([name, p]) => { const b = el('button', { type: 'button', ariaPressed: String(s.palette === p) }, el('div', { className: 'sw' }, ...p.split('-').map(h => { const x = el('span'); x.style.background = '#' + h; return x; })), el('span', { textContent: name })); b.onclick = () => setS({ palette: p }); return b; }));
 }
 const skip = new Set();
@@ -106,7 +108,7 @@ $('cooladd').onclick = () => { const m = $('coolurl').value.match(/coolors\.co\/
 $('coladd').onclick = () => { const n = $('colname').value.trim(); if (!n || columns().includes(n)) return toast('Enter a new column name.'); setS({ cols: [...settings().cols, n] }); $('colname').value = ''; };
 function fields() { const t = $('e-type').value; for (const l of $('ed').querySelectorAll('[data-f]')) l.hidden = !FIELDS[t].includes(l.dataset.f); $('datelabel').textContent = t === 'countdown' ? 'Counting down to' : 'Due date'; $('e-date').required = t === 'countdown'; }
 $('e-type').onchange = fields;
-function openEditor(c) { editing = c.id; for (const [id, list] of [['e-type', TYPES.filter(t => t !== 'photo' || c.img)], ['e-area', areas()], ['e-column', columns()]]) $(id).replaceChildren(...list.map(v => el('option', { textContent: v }))); for (const k of ['title', 'body', 'type', 'area', 'column', 'date', 'amount', 'url']) $('e-' + k).value = c[k] || ''; $('e-column').value = colOf(c); $('e-priority').value = c.priority || 4; $('e-labels').value = (c.labels || []).join(' '); $('e-n').value = c.rec?.n || 1; $('e-unit').value = c.rec?.unit || ''; $('e-items').value = c.items.map(i => (i.d ? '[x] ' : '') + i.t).join('\n'); $('e-colours').value = (c.colours || []).join(' '); fields(); $('editor').returnValue = ''; $('editor').showModal(); }
+function openEditor(c) { editing = c.id; for (const [id, list] of [['e-type', TYPES.filter(t => t !== 'photo' || c.img)], ['e-area', areas()], ['e-column', columns()]]) $(id).replaceChildren(...list.map(v => el('option', { textContent: v }))); for (const k of ['title', 'body', 'type', 'area', 'column', 'date', 'amount', 'url']) $('e-' + k).value = c[k] || ''; $('e-column').value = colOf(c); $('e-priority').value = c.priority || 4; $('e-labels').value = (c.labels || []).join(' '); $('e-n').value = c.rec?.n || 1; $('e-est').value = c.est || ''; $('e-times').value = c.times || 7; $('e-unit').value = c.rec?.unit || ''; $('e-items').value = c.items.map(i => (i.d ? '[x] ' : '') + i.t).join('\n'); $('e-colours').value = (c.colours || []).join(' '); fields(); $('editor').returnValue = ''; $('editor').showModal(); }
 $('editor').onclose = () => { const c = find(editing), v = $('editor').returnValue; if (!c) return; if (v === 'delete') { put({ id: c.id, gone: true, updated: c.updated }); return toast('Deleted', () => put({ ...c, updated: find(c.id)?.updated || Date.now() })); } if (v !== 'save') return render(); const n = { ...c, type: $('e-type').value };
   // only the fields this type shows are written, so switching type never wipes hidden data
   for (const k of ['title', 'area', 'column', ...FIELDS[n.type].filter(f => !['items', 'colours', 'repeat'].includes(f))]) n[k] = $('e-' + k).value;
@@ -116,10 +118,13 @@ $('editor').onclose = () => { const c = find(editing), v = $('editor').returnVal
   if (FIELDS[n.type].includes('repeat')) { const unit = $('e-unit').value, step = Math.min(99, Math.max(1, Math.floor(+$('e-n').value) || 1)); if (unit) { n.date = n.date || iso(new Date()); n.rec = { n: step, unit, anchor: n.date === c.date && c.rec?.anchor || n.date }; n.done = false; } else n.rec = null; }
   n.auto = !!n.date && n.column === colOf(c) && (c.auto || false) && FIELDS[n.type].includes('date');
   if (n.auto) n.column = byDate(n.date, new Date());
+  if (FIELDS[n.type].includes('est')) n.est = Math.max(0, Math.round(+$('e-est').value || 0));
+  if (FIELDS[n.type].includes('times')) n.times = Math.min(7, Math.max(1, +$('e-times').value || 7));
   put(n); };
+$('e-focus').onclick = () => { $('editor').close(); window.startTimer(editing); };
 $('export').onclick = () => { const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(rows)], { type: 'application/json' })), download: 'wall-backup.json' }); a.click(); };
 $('import').onclick = () => $('imp').click();
-$('imp').onchange = async e => { try { const list = JSON.parse(await e.target.files[0].text()); let n = 0; for (const r of list) { if (typeof r.id !== 'string' || r.gone) continue; if (r.kind === 'settings') { put(r); continue; }
+$('imp').onchange = async e => { try { const list = JSON.parse(await e.target.files[0].text()); let n = 0; for (const r of list) { if (typeof r.id !== 'string' || r.gone) continue; if (r.kind) { put(r); continue; }
   // cards from the earlier Claude version use board/due instead of area/column/date
   const old = r.board ? classify(r.title || 'Untitled') : null;
   const c = old ? { ...old, id: r.id, order: n, title: r.title, body: r.body || '', items: r.items || [], log: r.log || [], date: r.due || '', img: r.img, type: { list: 'checklist', count: 'countdown', post: 'note', habit: 'habit', photo: 'photo', link: 'link' }[r.type] || (r.items?.length ? 'checklist' : 'note'), url: r.type === 'link' ? r.body : '' } : r;
