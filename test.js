@@ -1,0 +1,12 @@
+const { classify: c, merge } = require('./logic.js'), assert = require('assert'), now = new Date(2026, 11, 2);
+const is = (t, o) => { const r = c(t, now); for (const k in o) assert.strictEqual(r[k], o[k], `${t}: ${k}=${r[k]}`); };
+is('Buy milk tomorrow', { type: 'task', date: '2026-12-03', column: 'This week' });
+is('Groceries: oat milk, tomatoes, bread', { type: 'checklist', area: 'Home' });
+is('Morning walk daily', { type: 'habit' });
+is("Emma's birthday 8 dec", { type: 'countdown', date: '2026-12-08', area: 'Family' });
+is('Car insurance $78.50', { type: 'amount', area: 'Money' });
+is('https://coolors.co/palette/264653-2a9d8f-e9c46a', { type: 'palette' });
+is('https://example.com/a', { type: 'link' });
+is('Learn Portuguese\nTen minutes a day', { type: 'note', column: 'Someday' });
+assert.strictEqual(merge([{ id: 'a', updated: 2 }], [{ id: 'a', updated: 3, gone: true }])[0].gone, true);
+console.log('all pass');
