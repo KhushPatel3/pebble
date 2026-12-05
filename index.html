@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>K's Wall</title>
+  <title>Pebble</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Figtree:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -11,12 +11,14 @@
   <header>
     <div class="topbar">
       <div class="brand-row">
-        <h1>K's Wall</h1>
-        <nav id="views" aria-label="Views"></nav>
+        <h1 id="brand-title">Pebble</h1>
+        <nav id="views" aria-label="Views">
+          <span class="nav-slider" aria-hidden="true"></span>
+        </nav>
       </div>
       <div class="util-row">
         <button type="button" id="focus-pill" class="pill-btn" title="Focus timer (click to start/pause, double-click to reset)">25:00</button>
-        <button type="button" id="sync-pill" class="pill-btn" title="Sync status">
+        <button type="button" id="sync-pill" class="pill-btn" title="Sync status (click to sync)">
           <span class="dot"></span><span id="sync-label">Local</span>
         </button>
         <input id="search" type="search" placeholder="Search… (/)" aria-label="Search cards">
@@ -26,12 +28,28 @@
     </div>
 
     <form id="drop">
-      <textarea id="in" rows="1" placeholder="Add anything… e.g. 'Dentist 2:30pm tomorrow', 'Groceries: 2x oat milk, bread', 'Rent $1200' (Shift+Enter for new line)" aria-label="New card"></textarea>
+      <textarea id="in" rows="1" placeholder="Quick Add (q): e.g. 'Finish CAD assignment tomorrow at 5pm p1 ~2h #work @uni /today'" aria-label="New card"></textarea>
       <button class="solid">Add</button>
       <button type="button" id="photo">Photo</button>
     </form>
+    <div id="preview-chips" class="preview-chips" hidden></div>
 
-    <nav id="areas" aria-label="Area filters"></nav>
+    <div id="filters" class="filters-bar">
+      <nav id="areas" aria-label="Area filters"></nav>
+      <div class="filter-controls">
+        <select id="f-pri" aria-label="Filter by priority">
+          <option value="all">All priorities</option>
+          <option value="1">P1 · Urgent</option>
+          <option value="2">P2 · High</option>
+          <option value="3">P3 · Medium</option>
+          <option value="4">P4 · Low</option>
+        </select>
+        <select id="f-lbl" aria-label="Filter by label">
+          <option value="all">All labels</option>
+        </select>
+        <button type="button" id="f-arch" aria-pressed="false">Archived</button>
+      </div>
+    </div>
   </header>
 
   <main id="main"></main>
@@ -41,7 +59,10 @@
 
   <dialog id="settings">
     <h2>Settings</h2>
-    <label>Your name (for greeting) <input id="s-name" placeholder="Optional"></label>
+    <div class="grid-2">
+      <label>Workspace name <input id="s-title" placeholder="Pebble"></label>
+      <label>Your name (for greeting) <input id="s-name" placeholder="Optional"></label>
+    </div>
     <div class="grid-2">
       <label>Appearance
         <select id="mode">
@@ -93,16 +114,40 @@
 
   <dialog id="editor">
     <form method="dialog" id="ed">
-      <h2>Edit card</h2>
+      <h2>Edit item</h2>
       <label>Title <input id="e-title" required></label>
-      <label>Text <textarea id="e-body" rows="3"></textarea></label>
-      <label>Checklist, one per line ([x] done, "2x item" for quantity) <textarea id="e-items" rows="4"></textarea></label>
+      <label>Description / Notes <textarea id="e-body" rows="3"></textarea></label>
+      <label>Checklist / Subtasks, one per line ([x] done, "2x item" for qty) <textarea id="e-items" rows="4"></textarea></label>
       <div class="grid-2">
         <label>Type <select id="e-type"></select></label>
         <label>Area <select id="e-area"></select></label>
         <label>Column <select id="e-column"></select></label>
-        <label>Date <input type="date" id="e-date"></label>
-        <label>Time <input type="time" id="e-time"></label>
+        <label>Priority
+          <select id="e-priority">
+            <option value="1">P1 · Urgent</option>
+            <option value="2">P2 · High</option>
+            <option value="3">P3 · Medium</option>
+            <option value="4">P4 · Low</option>
+          </select>
+        </label>
+        <label>Importance
+          <select id="e-importance">
+            <option value="low">Low</option>
+            <option value="high">High</option>
+          </select>
+        </label>
+        <label>Urgency
+          <select id="e-urgency">
+            <option value="low">Low</option>
+            <option value="high">High</option>
+          </select>
+        </label>
+        <label>Start date <input type="date" id="e-startDate"></label>
+        <label>Due date <input type="date" id="e-dueDate"></label>
+        <label>Start time <input type="time" id="e-startTime"></label>
+        <label>Estimate (min) <input type="number" id="e-estimateMin" min="0" step="5" placeholder="0"></label>
+        <label>Repeat <input id="e-repeat" placeholder="e.g. every week"></label>
+        <label>Labels (comma-separated) <input id="e-labels" placeholder="uni, deep-work"></label>
         <label>Amount <input id="e-amount" placeholder="$0.00"></label>
         <label>Money flow
           <select id="e-flow">
@@ -117,6 +162,7 @@
       </div>
       <div class="row dialog-foot">
         <button class="solid" value="save">Save</button>
+        <button value="archive" formnovalidate>Archive</button>
         <button value="cancel" formnovalidate>Cancel</button>
         <button value="delete" formnovalidate class="danger">Delete</button>
       </div>
