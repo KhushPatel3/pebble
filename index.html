@@ -1,12 +1,11 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>K's Wall</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;500;700&display=swap"><link rel="stylesheet" href="style.css"></head><body>
-<header><h1>K's Wall</h1>
+<header><div class="top"><h1>K's Wall</h1><div id="modes" role="group" aria-label="Appearance"><button type="button" data-mode="light">Light</button><button type="button" data-mode="dark">Dark</button><button type="button" data-mode="system">System</button></div></div>
 <form id="drop"><textarea id="in" rows="1" placeholder="Add anything… (Shift+Enter for a new line)" aria-label="New card"></textarea><button class="solid">Add</button><button type="button" id="photo">Photo</button><button type="button" id="expand" aria-pressed="false">Expand</button><button type="button" id="menu">Menu</button></form>
 <nav id="areas"></nav></header>
 <main id="board"></main>
 <input type="file" id="file" accept="image/*" hidden><input type="file" id="imp" accept=".json" hidden>
 <dialog id="settings"><h2>Settings</h2>
-<label>Appearance <select id="mode"><option value="light">Light</option><option value="dark">Dark</option></select></label>
 <h3>Palette</h3><div id="pals"></div>
 <label>Import a Coolors palette link <input id="coolurl" placeholder="https://coolors.co/palette/…"></label><button id="cooladd">Add palette</button>
 <h3>Columns</h3><div class="row"><input id="colname" placeholder="Column name"><button id="coladd">Add column</button></div>
@@ -14,8 +13,8 @@
 <h3>Backup</h3><div class="row"><button id="export">Export</button><button id="import">Import</button></div>
 <form method="dialog"><button class="solid">Close</button></form></dialog>
 <dialog id="editor"><form method="dialog" id="ed"><h2>Edit card</h2>
-<label>Title <input id="e-title" required></label><label>Text <textarea id="e-body" rows="3"></textarea></label><label>Checklist, one per line ([x] means done) <textarea id="e-items" rows="4"></textarea></label>
-<label>Type <select id="e-type"></select></label><label>Area <select id="e-area"></select></label><label>Column <select id="e-column"></select></label><label>Date <input type="date" id="e-date"></label><label>Amount <input id="e-amount"></label>
+<label>Title <input id="e-title" required></label><label>Type <select id="e-type"></select></label><label>Area <select id="e-area"></select></label><label>Column <select id="e-column"></select></label>
+<label data-f="items">Checklist, one per line ([x] means done) <textarea id="e-items" rows="5"></textarea></label><label data-f="amount">Amount <input id="e-amount" placeholder="$0.00"></label><label data-f="url">Web address <input id="e-url" placeholder="https://"></label><label data-f="colours">Colours (hex codes or a Coolors link) <input id="e-colours"></label><label data-f="date"><span id="datelabel">Due date</span> <input type="date" id="e-date"></label><label data-f="body">Notes <textarea id="e-body" rows="3"></textarea></label>
 <div class="row"><button class="solid" value="save">Save</button><button value="cancel" formnovalidate>Cancel</button><button value="delete" formnovalidate>Delete</button></div></form></dialog>
 <div id="toast" role="status" hidden></div>
-<script src="config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script><script src="logic.js"></script><script src="app.js"></script></body></html>
+<script src="config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script><script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script><script src="logic.js"></script><script src="app.js"></script></body></html>
