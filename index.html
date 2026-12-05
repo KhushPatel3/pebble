@@ -1,21 +1,133 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>K's Wall</title><link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;500;700&display=swap"><link rel="stylesheet" href="style.css"></head><body>
-<header><div class="top"><h1>K's Wall</h1><div id="modes" role="group" aria-label="Appearance"><button type="button" data-mode="light">Light</button><button type="button" data-mode="dark">Dark</button><button type="button" data-mode="system">System</button></div></div>
-<form id="drop"><textarea id="in" rows="1" placeholder="Pay rent $200 every month #money @bills p1" aria-label="New card"></textarea><button class="solid">Add</button><button type="button" id="expand" aria-pressed="false">Expand</button><button type="button" id="menu">Menu</button></form>
-<div id="preview" aria-live="polite"></div><div id="views" class="row"><button type="button" data-view="board">Board</button><button type="button" data-view="plan">Plan</button><button type="button" data-view="matrix">Matrix</button></div><div id="timer" class="row" hidden><b id="tname"></b><button type="button" id="tstop">Stop and log</button></div><div class="row"><nav id="areas"></nav><input id="q" type="search" placeholder="Search: text, @label, #area, p1, overdue" aria-label="Search"><button type="button" id="showdone" aria-pressed="false">Completed</button></div></header>
-<main id="board"></main><section id="planner" hidden></section>
-<input type="file" id="imp" accept=".json" hidden>
-<dialog id="settings"><h2>Settings</h2>
-<h3>Quick add</h3><p><b>#area</b> · <b>@label</b> · <b>p1–p4</b> priority · <b>/column</b> · <b>~90m / ~2h</b> estimate · <b>!type</b> (e.g. !habit) · dates: tomorrow, fri, 14 dec, in 3 days · repeats: every week, every 2 weeks, every mon. Click a detected chip to keep that word as plain text. Press <b>q</b> to add, <b>/</b> to search.</p><h3>Palette</h3><div id="pals"></div>
-<label>Import a Coolors palette link <input id="coolurl" placeholder="https://coolors.co/palette/…"></label><button id="cooladd">Add palette</button>
-<h3>Columns</h3><div class="row"><input id="colname" placeholder="Column name"><button id="coladd">Add column</button></div>
-<h3>Sync</h3><p id="sync"></p><div class="row" id="auth"><input id="email" type="email" placeholder="you@example.com"><button id="signin">Email me a sign-in link</button><button id="signout">Sign out</button></div>
-<h3>Backup</h3><div class="row"><button id="export">Export</button><button id="import">Import</button></div>
-<form method="dialog"><button class="solid">Close</button></form></dialog>
-<dialog id="editor"><form method="dialog" id="ed"><h2>Edit card</h2>
-<label>Title <input id="e-title" required></label><label>Type <select id="e-type"></select></label><label>Area <select id="e-area"></select></label><label>Column <select id="e-column"></select></label>
-<label>Priority <select id="e-priority"><option value="1">P1</option><option value="2">P2</option><option value="3">P3</option><option value="4">None</option></select></label><label>Labels (space separated) <input id="e-labels"></label><label data-f="repeat">Repeat <span class="row">every <input type="number" id="e-n" min="1" max="99" value="1"> <select id="e-unit"><option value="">never</option><option value="day">day(s)</option><option value="week">week(s)</option><option value="month">month(s)</option><option value="year">year(s)</option></select></span></label><label data-f="items">Checklist, one per line ([x] means done) <textarea id="e-items" rows="5"></textarea></label><label data-f="amount">Amount <input id="e-amount" placeholder="$0.00"></label><label data-f="url">Web address <input id="e-url" placeholder="https://"></label><label data-f="colours">Colours (hex codes or a Coolors link) <input id="e-colours"></label><label data-f="date"><span id="datelabel">Due date</span> <input type="date" id="e-date"></label><label data-f="est">Estimate in minutes (needed for auto-planning) <input type="number" id="e-est" min="0" step="5"></label><label data-f="times">Sessions per week <input type="number" id="e-times" min="1" max="7"></label><button type="button" id="e-focus" data-f="est">Start focus timer</button><label data-f="body">Notes <textarea id="e-body" rows="3"></textarea></label>
-<div class="row"><button class="solid" value="save">Save</button><button value="cancel" formnovalidate>Cancel</button><button value="delete" formnovalidate>Delete</button></div></form></dialog>
-<dialog id="block"><form method="dialog"><h2 id="b-title"></h2><label>Start <input id="b-start" type="datetime-local" ></label><label>Minutes <input id="b-len" type="number" min="5" step="5"></label><div class="row"><button class="solid" value="focus">Start focus</button><button value="lock">Lock at this time</button><button value="unlock" id="b-unlock">Unlock</button><button value="done" id="b-done">Done</button><button value="">Close</button></div></form></dialog><dialog id="busy"><form method="dialog"><h2>Busy time</h2><label>Name <input id="y-title" type="text" ></label><label>Date <input id="y-day" type="date" ></label><label>From <input id="y-from" type="time" ></label><label>To <input id="y-to" type="time" ></label><label class="row"><input type="checkbox" id="y-weekly">Repeats weekly</label><div class="row"><button class="solid" value="save">Add</button><button value="">Cancel</button></div></form></dialog><dialog id="cfg"><form method="dialog"><h2>Planner settings</h2><label>Day starts <input id="c-start" type="time" ></label><label>Day ends <input id="c-end" type="time" ></label><label>Lunch from <input id="c-lunchStart" type="time" ></label><label>Lunch to <input id="c-lunchEnd" type="time" ></label><div class="row" id="c-days"><label class="row"><input type="checkbox" value="1">Mon</label><label class="row"><input type="checkbox" value="2">Tue</label><label class="row"><input type="checkbox" value="3">Wed</label><label class="row"><input type="checkbox" value="4">Thu</label><label class="row"><input type="checkbox" value="5">Fri</label><label class="row"><input type="checkbox" value="6">Sat</label><label class="row"><input type="checkbox" value="0">Sun</label></div><label>Buffer minutes <input id="c-buffer" type="number" min="0"></label><label>Shortest block <input id="c-min" type="number" min="5"></label><label>Longest block <input id="c-max" type="number" min="5"></label><label>Focus hours per week <input id="c-focus" type="number" min="0"></label><label>Estimate factor <input id="c-k" type="number" min="0.25" max="4" step="0.01"></label><label>Google OAuth client ID <input id="c-client" type="text" ></label><div class="row"><button class="solid" value="save">Save</button><button value="">Cancel</button></div></form></dialog>
-<div id="toast" role="status" hidden><span id="tmsg"></span> <button type="button" id="undo">Undo</button></div>
-<script src="config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script><script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script><script src="logic.js"></script><script src="scheduler.js"></script><script src="app.js"></script><script src="planner.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>K's Wall</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Figtree:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="topbar">
+      <div class="brand-row">
+        <h1>K's Wall</h1>
+        <nav id="views" aria-label="Views"></nav>
+      </div>
+      <div class="util-row">
+        <button type="button" id="focus-pill" class="pill-btn" title="Focus timer (click to start/pause, double-click to reset)">25:00</button>
+        <button type="button" id="sync-pill" class="pill-btn" title="Sync status">
+          <span class="dot"></span><span id="sync-label">Local</span>
+        </button>
+        <input id="search" type="search" placeholder="Search… (/)" aria-label="Search cards">
+        <button type="button" id="expand" aria-pressed="false" title="Toggle compact density">Dense</button>
+        <button type="button" id="menu">Menu</button>
+      </div>
+    </div>
+
+    <form id="drop">
+      <textarea id="in" rows="1" placeholder="Add anything… e.g. 'Dentist 2:30pm tomorrow', 'Groceries: 2x oat milk, bread', 'Rent $1200' (Shift+Enter for new line)" aria-label="New card"></textarea>
+      <button class="solid">Add</button>
+      <button type="button" id="photo">Photo</button>
+    </form>
+
+    <nav id="areas" aria-label="Area filters"></nav>
+  </header>
+
+  <main id="main"></main>
+
+  <input type="file" id="file" accept="image/*" hidden>
+  <input type="file" id="imp" accept=".json" hidden>
+
+  <dialog id="settings">
+    <h2>Settings</h2>
+    <label>Your name (for greeting) <input id="s-name" placeholder="Optional"></label>
+    <div class="grid-2">
+      <label>Appearance
+        <select id="mode">
+          <option value="light">Light (Warm)</option>
+          <option value="dark">Dark</option>
+        </select>
+      </label>
+      <label>Card style
+        <select id="cardstyle">
+          <option value="soft">Soft tinted</option>
+          <option value="solid">Bold solid</option>
+        </select>
+      </label>
+    </div>
+    <label>Daily water goal (glasses) <input id="s-water" type="number" min="1" max="20" value="8"></label>
+
+    <h3>Palette</h3>
+    <div id="pals"></div>
+    <div class="row">
+      <input id="coolurl" placeholder="https://coolors.co/palette/…">
+      <button type="button" id="cooladd">Add palette</button>
+    </div>
+
+    <h3>Columns</h3>
+    <div class="row">
+      <input id="colname" placeholder="Column name">
+      <button type="button" id="coladd">Add column</button>
+    </div>
+
+    <h3>Sync</h3>
+    <p id="sync" class="muted"></p>
+    <div class="row" id="auth">
+      <input id="email" type="email" placeholder="you@example.com">
+      <button type="button" id="signin">Email me a sign-in link</button>
+      <button type="button" id="signout">Sign out</button>
+    </div>
+
+    <h3>Backup &amp; Export</h3>
+    <div class="row">
+      <button type="button" id="export">Export JSON</button>
+      <button type="button" id="import">Import JSON</button>
+      <button type="button" id="export-md">Export Notes (.md)</button>
+    </div>
+
+    <form method="dialog" class="dialog-foot">
+      <button class="solid">Close</button>
+    </form>
+  </dialog>
+
+  <dialog id="editor">
+    <form method="dialog" id="ed">
+      <h2>Edit card</h2>
+      <label>Title <input id="e-title" required></label>
+      <label>Text <textarea id="e-body" rows="3"></textarea></label>
+      <label>Checklist, one per line ([x] done, "2x item" for quantity) <textarea id="e-items" rows="4"></textarea></label>
+      <div class="grid-2">
+        <label>Type <select id="e-type"></select></label>
+        <label>Area <select id="e-area"></select></label>
+        <label>Column <select id="e-column"></select></label>
+        <label>Date <input type="date" id="e-date"></label>
+        <label>Time <input type="time" id="e-time"></label>
+        <label>Amount <input id="e-amount" placeholder="$0.00"></label>
+        <label>Money flow
+          <select id="e-flow">
+            <option value="out">Expense (Out)</option>
+            <option value="in">Income (In)</option>
+          </select>
+        </label>
+      </div>
+      <div class="row checks-inline">
+        <label class="inline-check"><input type="checkbox" id="e-pinned"> Pin to top</label>
+        <label class="inline-check"><input type="checkbox" id="e-done"> Completed / Paid</label>
+      </div>
+      <div class="row dialog-foot">
+        <button class="solid" value="save">Save</button>
+        <button value="cancel" formnovalidate>Cancel</button>
+        <button value="delete" formnovalidate class="danger">Delete</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" role="status" hidden></div>
+
+  <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script src="logic.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

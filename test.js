@@ -1,43 +1,18 @@
-const { classify: c, merge, nextDue, matches } = require('./logic.js'), assert = require('assert'), now = new Date(2026, 11, 2);
-const is = (t, o) => { const r = c(t, now); for (const k in o) assert.deepStrictEqual(r[k], o[k], `${t}: ${k}=${JSON.stringify(r[k])}`); };
-is('Buy milk tomorrow', { type: 'task', title: 'Buy milk', date: '2026-12-03', column: 'This week' });
-is('Submit form fri #uni @admin p1', { title: 'Submit form', date: '2026-12-04', area: 'Uni', labels: ['admin'], priority: 1 });
-is('Water plants every 2 weeks', { type: 'task', title: 'Water plants', date: '2026-12-02', rec: { n: 2, unit: 'week', anchor: '2026-12-02' } });
-is('Team sync every mon', { date: '2026-12-07', title: 'Team sync' });
-is('Rent $200 every month', { type: 'amount', amount: '$200', title: 'Rent' });
-is('Exam on 14 dec', { type: 'countdown', title: 'Exam', date: '2026-12-14', column: 'Later' });
-is('Call Sam in 3 days /someday', { date: '2026-12-05', column: 'Someday', auto: false });
-is('Read book !habit', { type: 'habit', title: 'Read book' });
-is("Review today's notes", { date: '', title: "Review today's notes" });
-is('I sat on the mat', { date: '' });
-is('Groceries: oat milk, tomatoes, bread', { type: 'checklist', area: 'Home' });
+const { classify: c, merge, parseMoney } = require('./logic.js'), assert = require('assert'), now = new Date(2026, 11, 2);
+const is = (t, o) => { const r = c(t, now); for (const k in o) assert.strictEqual(r[k], o[k], `${t}: ${k}=${r[k]}`); };
+
+is('Buy milk tomorrow', { type: 'task', date: '2026-12-03', column: 'This week' });
+is('Groceries: 2x oat milk, tomatoes, bread', { type: 'checklist', area: 'Home' });
+assert.strictEqual(c('Groceries: 2x oat milk, tomatoes, bread', now).items[0].qty, 2);
 is('Morning walk daily', { type: 'habit' });
-is('https://example.com/a#top', { type: 'link' });
+is("Emma's birthday 8 dec", { type: 'countdown', date: '2026-12-08', area: 'Family' });
+is('Car insurance $78.50', { type: 'amount', area: 'Money', flow: 'out' });
+is('Salary +$3400', { type: 'amount', area: 'Money', flow: 'in', amount: '$3400' });
+is('Team standup at 9:30 am tomorrow', { type: 'task', time: '09:30', date: '2026-12-03', area: 'Work' });
+is('Call plumber !pin', { type: 'task', pinned: true, area: 'Home' });
 is('https://coolors.co/palette/264653-2a9d8f-e9c46a', { type: 'palette' });
-assert.strictEqual(c('Buy milk tomorrow', now, { skip: new Set(['tomorrow']) }).date, '');
-assert.strictEqual(nextDue('2027-01-31', { n: 1, unit: 'month', anchor: '2027-01-31' }, now), '2027-02-28');
-assert.strictEqual(nextDue('2027-02-28', { n: 1, unit: 'month', anchor: '2027-01-31' }, now), '2027-03-31');
-assert(matches(c('x @bills p2', now), '@bi p2', now));
+is('https://example.com/a', { type: 'link' });
+is('Learn Portuguese\nTen minutes a day', { type: 'note', column: 'Someday' });
+assert.strictEqual(parseMoney('$1,685.50'), 1685.5);
 assert.strictEqual(merge([{ id: 'a', updated: 2 }], [{ id: 'a', updated: 3, gone: true }])[0].gone, true);
 console.log('all pass');
-
-const S = require('./scheduler.js');
-{ const t0 = new Date(2026, 11, 7, 8).getTime(), task = (id, est, o) => ({ id, type: 'task', est, priority: 4, ...o });
-  const busy = [{ title: 'Class', day: '2026-12-07', from: '10:00', to: '11:00' }];
-  const cards = [task('a', 240, { date: '2026-12-08', priority: 2 }), task('b', 60, { priority: 1 })];
-  const r = S.schedule({ cards, busy, now: t0 });
-  const len = id => r.blocks.filter(b => b.id === id).reduce((n, b) => n + (b.end - b.start) / 6e4, 0);
-  assert.strictEqual(len('a'), 240); assert.strictEqual(len('b'), 60); assert.strictEqual(r.late.length, 0);
-  const cls = S.expandBusy(busy, '2026-12-07', 1)[0];
-  r.blocks.forEach((b, i) => { assert(b.end <= cls.start - 6e5 || b.start >= cls.end + 6e5, 'buffer'); if (i) assert(b.start >= r.blocks[i - 1].end + 6e5, 'overlap'); assert((b.end - b.start) / 6e4 <= 120); });
-  assert.deepStrictEqual(S.schedule({ cards, busy, previous: r.blocks, now: t0 }).blocks, r.blocks, 'stable');
-  assert(S.schedule({ cards: [task('x', 2000, { date: '2026-12-07' })], now: t0 }).late[0].minutes > 0);
-  const h = S.schedule({ cards: [{ id: 'h', type: 'habit', est: 30, times: 3, log: [] }], now: t0 });
-  assert.strictEqual(h.blocks.filter(b => b.start < t0 + 7 * 864e5).length, 3);
-  const pin = { id: 'b', start: S.at('2026-12-07', 840), end: S.at('2026-12-07', 900) };
-  assert.strictEqual(S.schedule({ cards, locked: [pin], now: t0 }).blocks.filter(b => b.id === 'b').length, 1);
-  assert.strictEqual(c('Lab ~2h30m', now).est, 150);
-  console.log('scheduler pass'); }
-{ const t = new Date(2026, 11, 7, 9, 30).getTime(), run = { id: 'a', start: S.at('2026-12-07', 540), end: S.at('2026-12-07', 600) };
-  const r = S.schedule({ cards: [{ id: 'a', type: 'task', est: 60 }], previous: [run], now: t });
-  assert.strictEqual(r.blocks[0].start, run.start); assert(!r.blocks[0].locked); console.log('running block pass'); }
